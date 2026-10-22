@@ -1,0 +1,31 @@
+name: Device support
+description: Report how pxmouse behaves with another mouse
+labels: [device]
+body:
+  - type: markdown
+    attributes:
+      value: See [docs/device-support.md](../blob/main/docs/device-support.md). Wake the mouse before running the commands.
+  - type: input
+    id: model
+    attributes:
+      label: Mouse model and receiver
+    validations:
+      required: true
+  - type: textarea
+    id: lsusb
+    attributes:
+      label: lsusb lines (mouse and receiver)
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: features
+    attributes:
+      label: "Output of `python3 pxmouse.py features`"
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What worked and what didn't in the GUI

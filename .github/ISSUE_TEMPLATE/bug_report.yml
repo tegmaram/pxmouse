@@ -1,0 +1,50 @@
+name: Bug report
+description: Something doesn't work as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        If the **mouse stopped responding**, stop the engine first (`systemctl --user stop pxmouse`) and mention it below.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, what you got.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Profiles → ...\n2. ..."
+  - type: input
+    id: version
+    attributes:
+      label: pxmouse version / commit
+      placeholder: "0.1.0 or git rev-parse --short HEAD"
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Distribution, compositor and version
+      placeholder: "Arch Linux, Hyprland 0.56"
+    validations:
+      required: true
+  - type: input
+    id: mouse
+    attributes:
+      label: Mouse and USB id
+      placeholder: "PRO X Superlight, 046d:4093 (lsusb)"
+  - type: dropdown
+    id: software
+    attributes:
+      label: Was "Software assignments" on, and did a profile remap a button?
+      options: ["Yes", "No", "Not sure"]
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: "`journalctl --user -u pxmouse -n 100 --no-pager`"
+      render: text

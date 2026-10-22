@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=PRO X
+GenericName=Mouse settings
+Comment=Control panel for the Logitech PRO X Superlight: profiles, macros, Lua scripting
+Exec=pxmouse-gui
+Icon=input-mouse
+Categories=Settings;HardwareSettings;
+Keywords=mouse;logitech;dpi;macro;lua;
+StartupWMClass=io.github.gianlz.pxmouse

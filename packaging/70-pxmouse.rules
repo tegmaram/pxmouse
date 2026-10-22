@@ -1,0 +1,14 @@
+# pxmouse device permissions. Install to /etc/udev/rules.d/ (install.sh --udev does it for you).
+#
+# 1. HID++ access: lets the logged-in user talk to a Logitech Lightspeed receiver / mouse over
+#    /dev/hidraw* (DPI, polling rate, battery, onboard profile). 'uaccess' grants an ACL to the
+#    active seat's user only; no group membership needed.
+KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c547", TAG+="uaccess"
+KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="4093", TAG+="uaccess"
+# Child nodes created by the hid-logitech-dj driver carry the HID id instead of USB attributes:
+KERNEL=="hidraw*", SUBSYSTEM=="hidraw", KERNELS=="0003:046D:*", TAG+="uaccess"
+#
+# 2. Software remapping, macros and Lua inject input through /dev/uinput.
+KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"
+#
+# Reading the mouse's /dev/input/event* node needs the 'input' group on most distributions.

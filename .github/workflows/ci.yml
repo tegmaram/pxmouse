@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Syntax check (every module, including the GTK ones)
+        run: |
+          python -m compileall -q pxd tests tools *.py
+          python -m py_compile pxmoused
+          bash -n install.sh
+
+      - name: Tests
+        # Tests that need /dev/uinput or a display skip themselves on CI runners.
+        run: python -m unittest discover -s tests -t . -v
