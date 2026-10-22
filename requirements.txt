@@ -1,0 +1,4 @@
+# Python packages installed from PyPI. The GUI stack (PyGObject, GTK4, GtkSourceView 5, pycairo) comes from your
+# distribution's packages; see README.md.
+evdev>=1.6
+lupa>=2.0
