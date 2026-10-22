@@ -21,7 +21,7 @@ import time
 import queue
 from pathlib import Path
 
-from evdev import InputDevice, UInput, AbsInfo, ecodes as e, list_devices
+from evdev import InputDevice, UInput, UInputError, AbsInfo, ecodes as e, list_devices
 
 from . import hypr, keys
 from .luaenv import LuaScript, ScriptError, ScriptHost
@@ -650,7 +650,7 @@ class Engine(ScriptHost):
                             fwd = None
                             self.log("grab: off (native input)")
                         self.on_state_change()
-                    except OSError as ex:
+                    except (OSError, UInputError) as ex:    # UInputError (no /dev/uinput access) is not an OSError
                         self.log(f"grab change failed: {ex}")
                         if want:
                             self._close_forward(fwd)

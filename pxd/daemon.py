@@ -11,6 +11,8 @@ import sys
 import threading
 import time
 
+from evdev import UInputError
+
 from . import hypr, ipc, luaenv, store
 from .engine import DEFAULT_IDS, Engine, UInputSink
 from .hid import HidWorker
@@ -142,7 +144,7 @@ def main(argv=None):
     ids = parse_ids(args.ids) if args.ids else DEFAULT_IDS
     try:
         d = Daemon(ids=ids)
-    except OSError as ex:
+    except (OSError, UInputError) as ex:      # python-evdev raises UInputError, which is not an OSError
         print(f"pxmoused: cannot open /dev/uinput ({ex}). Is the uinput module loaded and are you allowed to use it?",
               file=sys.stderr)
         return 2

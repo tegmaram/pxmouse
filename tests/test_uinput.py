@@ -15,7 +15,7 @@ from pxd.sink import TrackedSink
 try:
     UInput({e.EV_KEY: [e.KEY_F13]}, name="pxtest-probe").close()
     HAVE_UINPUT = True
-except OSError:
+except Exception:          # python-evdev raises UInputError (not an OSError) when /dev/uinput is unusable
     HAVE_UINPUT = False
 
 F13, F14 = e.KEY_F13, e.KEY_F14
