@@ -39,7 +39,7 @@ if deps_ok; then
 elif command -v pacman >/dev/null 2>&1; then
   # Arch / CachyOS / Manjaro: install only what is missing.
   need=()
-  for p in python-gobject gtk4 gtksourceview5 python-evdev python-pip python-lupa; do
+  for p in python-gobject python-cairo gtk4 gtksourceview5 python-evdev python-pip python-lupa; do
     pacman -Qq "$p" >/dev/null 2>&1 || need+=("$p")
   done
   if [ "${#need[@]}" -gt 0 ]; then
@@ -49,10 +49,10 @@ elif command -v pacman >/dev/null 2>&1; then
 elif command -v apt-get >/dev/null 2>&1; then
   say "Installing system packages (apt)"
   sudo apt-get update -qq
-  sudo apt-get install -y python3-gi gir1.2-gtk-4.0 gir1.2-gtksource-5 python3-evdev python3-pip
+  sudo apt-get install -y python3-gi python3-cairo gir1.2-gtk-4.0 gir1.2-gtksource-5 python3-evdev python3-pip
 elif command -v dnf >/dev/null 2>&1; then
   say "Installing system packages (dnf)"
-  sudo dnf install -y python3-gobject gtk4 gtksourceview5 python3-evdev python3-pip
+  sudo dnf install -y python3-gobject python3-cairo gtk4 gtksourceview5 python3-evdev python3-pip
 else
   say "Unknown package manager: install GTK4, GtkSourceView 5, PyGObject, pycairo and python-evdev, then re-run"
 fi
@@ -74,10 +74,13 @@ cat <<EOF
 
 pxmouse is installed.
 
-  Panel:   pxmouse-gui        (also in your application launcher)
-  CLI:     pxmouse --help
-  Check:   pxmouse doctor
+  Panel:   ~/.local/bin/pxmouse-gui    (or the "PRO X" app icon)
+  CLI:     ~/.local/bin/pxmouse --help
+  Check:   ~/.local/bin/pxmouse doctor
+  Engine:  systemctl --user status pxmouse.service
 
 Log out and back in once (or reboot) so the new input-group membership takes effect,
 then plug in the Superlight receiver and open the panel.
+If the panel does not open, run this in a terminal and keep the output:
+  ~/.local/bin/pxmouse-gui ; ~/.local/bin/pxmouse doctor
 EOF

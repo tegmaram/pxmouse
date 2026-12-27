@@ -75,7 +75,11 @@ printf '#!/bin/sh\nexec python3 "%s/pxmouse_gui.py" "$@"\n' "$ROOT" > "$BIN/pxmo
 printf '#!/bin/sh\nexec python3 "%s/pxmoused" "$@"\n' "$ROOT" > "$BIN/pxmoused"
 printf '#!/bin/sh\nexec python3 "%s/pxmouse.py" "$@"\n' "$ROOT" > "$BIN/pxmouse"
 chmod +x "$BIN/pxmouse-gui" "$BIN/pxmouse" "$BIN/pxmoused" "$ROOT/pxmoused"
-cp "$ROOT/packaging/pxmouse.desktop" "$APPS/$APP_ID.desktop"
+# Absolute Exec: GUI launchers often run with a session PATH that lacks ~/.local/bin.
+sed "s|^Exec=.*|Exec=$BIN/pxmouse-gui|" "$ROOT/packaging/pxmouse.desktop" > "$APPS/$APP_ID.desktop"
+if command -v update-desktop-database >/dev/null 2>&1; then
+  update-desktop-database "$APPS" >/dev/null 2>&1 || true
+fi
 
 if [ "$DO_SERVICE" = 1 ]; then
   say "Installing the systemd user service (pxmouse.service)"
