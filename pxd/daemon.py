@@ -1,7 +1,7 @@
 """pxmoused -- the always-on part. Run by the systemd user service (or by hand with -f).
 
   profiles.json --(mtime poll / SIGHUP / IPC reload)--> Engine --> uinput
-  Hyprland focus events ------------------------------> Engine (per-app profiles)
+  focus events (Hyprland / sway / i3 / niri / KDE / X11) -> Engine (per-app profiles)
   GUI <--(unix socket, JSON lines)--> Daemon
 """
 import argparse
@@ -13,7 +13,7 @@ import time
 
 from evdev import UInputError
 
-from . import hypr, ipc, luaenv, store
+from . import ipc, luaenv, store, wm
 from .engine import DEFAULT_IDS, Engine, UInputSink
 from .hid import HidWorker
 
@@ -35,7 +35,7 @@ class Daemon:
         self.sink = UInputSink()
         self.hid = HidWorker(lambda m: self.engine.log(m))
         self.engine = Engine(self.hid, self.sink, log=self.log, ids=ids)
-        self.watcher = hypr.Watcher(self.engine.on_window, lambda m: self.engine.log(m))
+        self.watcher = wm.create_watcher(self.engine.on_window, lambda m: self.engine.log(m))
         self.ipc = ipc.Server(self.handle, log=self.log)
         self._dirty = threading.Event()
         self._halt = threading.Event()
@@ -59,6 +59,7 @@ class Daemon:
         st = self.engine.status()
         st["store_error"] = self.store.last_error
         st["version"] = VERSION
+        st["window_backend"] = self.watcher.name
         return st
 
     def handle(self, cmd, a):
@@ -72,6 +73,9 @@ class Daemon:
             return True
         if cmd == "activate":
             e.activate(a["id"], manual=True)
+            return True
+        if cmd == "profile_op":
+            e.profile_op(a.get("op", "next"), a.get("id"))
             return True
         if cmd == "run_macro":
             return bool(e.macros.press(a["id"], trigger=("ipc", a["id"])))

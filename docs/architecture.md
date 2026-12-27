@@ -1,22 +1,26 @@
 # Architecture
 
-pxmouse is two programs that share one config file.
+pxmouse is a GUI, a CLI and a daemon that share one config file.
 
 ```
  pxmouse_gui.py  (GTK4)                         pxmoused  (systemd user service)
  ├ gui_*.py pages                               ├ pxd/engine.py   evdev loop, grab policy, assignments, profiles
  ├ gui_ctx.py   store + daemon connection  ───► ├ pxd/macro.py    macro runner
  └ hidpp.py     HID++ for the Device page       ├ pxd/luaenv.py   Lua sandbox + G HUB API
-                                                ├ pxd/hid.py      HID++ worker (DPI / polling per profile)
-        profiles.json  ◄── atomic writes ───    ├ pxd/hypr.py     Hyprland IPC (focused app)
-                                                ├ pxd/store.py    persistence, validation, backups
-        unix socket (JSON lines)  ◄──────────►  └ pxd/ipc.py      status, logs, recorder, test-run
+     pxmouse.py (CLI, waybar module)            ├ pxd/hid.py      HID++ worker (DPI / polling / battery)
+      │                                         ├ pxd/wm.py       focused app (Hyprland, sway/i3, niri, KWin, X11)
+      │                                         ├ pxd/hypr.py     Hyprland IPC helpers
+      │                                         ├ pxd/store.py    persistence, validation, backups
+      ▼                                         └ pxd/ipc.py      status, logs, recorder, test-run
+        profiles.json  ◄── atomic writes ───
+        unix socket (JSON lines)  ◄──────────►
 ```
 
-* The **GUI is the only writer** of `profiles.json`; the daemon only reads it (it polls the mtime and reloads).
-  The daemon's own mutable state never goes in that file.
-* The **Device page talks HID++ directly** (`hidpp.py`) and works without the daemon. Profiles, macros, Lua
-  and assignments need the daemon.
+* The **GUI and the CLI** write `profiles.json` (`pxmouse auto on|off`, `pxmouse software on|off`); writes are
+  atomic and the daemon only reads the file (it polls the mtime and reloads). The daemon's own mutable state
+  never goes in that file.
+* The **Device page and the CLI's hardware commands talk HID++ directly** (`hidpp.py`) and work without the
+  daemon. Profiles, macros, Lua and assignments need the daemon.
 
 ## Two layers of "the mouse"
 
@@ -52,9 +56,26 @@ The one design rule that matters most: **don't sit between the user and a gaming
 | `ctl` | profile changes, store reloads, script loading (serialised; may take seconds) |
 | `monitor` | reads *other* keyboards/mice (no grab) for modifier state and the recorder |
 | `hid` | HID++ requests; reconnects when the mouse wakes and re-applies the profile's DPI/rate |
-| `hypr` | Hyprland socket events → `Engine.on_window` |
-| `ipc` | accepts GUI connections |
+| `wm-*` | focused-window events from the detected backend → `Engine.on_window` |
+| `ipc` | accepts GUI and CLI connections |
 | `macro-*`, `lua-*` | one per running macro / script |
+
+## Window tracking (`pxd/wm.py`)
+
+`wm.create_watcher()` probes backends in this order and starts the first available one; set
+`PXMOUSE_WM=hypr|i3|niri|kwin|x11|none` to override:
+
+| backend | desktop | how |
+|---|---|---|
+| `hypr` | Hyprland | event socket (`.socket2.sock`), instance discovered even without env vars |
+| `i3` | sway, i3 | i3-ipc: `SUBSCRIBE ["window"]` + `GET_TREE`; handles XWayland `window_properties.class` and native `app_id` |
+| `niri` | niri | polls `niri msg --json focused-window` |
+| `kwin` | KDE Plasma Wayland | polls `kdotool getactivewindow getwindowname getwindowclassname` |
+| `x11` | any X11 session / XWayland | libX11 via ctypes: `_NET_ACTIVE_WINDOW`, `WM_CLASS`, `_NET_WM_NAME` |
+
+All backends emit `(class, title)` only when it changes. `wm.cursor_pos_scaled()` serves Lua's
+`GetMousePosition()` (Hyprland and X11; centre elsewhere). `wm.child_env()` exports session variables
+(`HYPRLAND_INSTANCE_SIGNATURE`, `SWAYSOCK`/`I3SOCK`) to processes spawned by macros and scripts.
 
 ## Config schema (`~/.config/pxmouse/profiles.json`)
 
@@ -95,8 +116,12 @@ JSON lines over `$XDG_RUNTIME_DIR/pxmouse.sock` (mode 0600; override with `PXMOU
 ← {"event": "log", "line": "..."}   {"event": "state", "status": {...}}
 ```
 
-Commands: `ping status reload activate run_macro abort_macros panic resume record_start record_stop
-check_script log clear_log`.
+Commands: `ping status reload activate profile_op run_macro abort_macros panic resume record_start record_stop
+check_script log clear_log`. `profile_op` takes `{"op": "next"|"prev"|"set", "id": "..."}`; `status` includes
+`window_backend`, `software_enabled` and the HID worker's `battery` snapshot.''
+
+`pxmouse.py` is a small client of the same socket (`status`, `watch`, `profile`, `auto`, `software`, `macro`,
+`panic`, `resume`, `reload`, `log`, `waybar`, `doctor`).
 
 ## Testing strategy
 
@@ -106,4 +131,7 @@ check_script log clear_log`.
 * `tests/test_uinput.py`: real `/dev/uinput`. Every virtual device is exclusively grabbed by the test *before*
   anything is emitted, so nothing reaches your session. Skipped when `/dev/uinput` isn't writable.
 * `tests/test_daemon.py`: the real daemon as a subprocess with an isolated config/socket and a made-up USB id.
+* `tests/test_cli.py`: formatting helpers plus the real `pxmouse` CLI against an isolated daemon.
+* `tests/test_wm.py`: i3-ipc codec and a fake i3 server, sway tree parsing, KWin/niri output parsing, backend
+  selection, and a live X11 probe when a display is present.
 * `tests/gui_smoke.py`: drives the real GUI pages in-process against that daemon.

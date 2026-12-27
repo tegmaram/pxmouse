@@ -124,7 +124,9 @@ class EngineSection(Gtk.Box):
                 else "native input (nothing needs the virtual device right now)"
             self.state_lbl.set_label(f"Running · profile “{st.get('profile_name')}”")
             dev = st.get("device") or "mouse not found"
-            self.detail.set_label(f"{dev} · {grab}" + (f" · script error: {st['script_error']}" if st.get("script_error") else ""))
+            track = st.get("window_backend")
+            self.detail.set_label(f"{dev} · {grab}" + (f" · app tracking: {track}" if track else "")
+                                  + (f" · script error: {st['script_error']}" if st.get("script_error") else ""))
         else:
             self.dot.add_css_class("warn")
             self.state_lbl.set_label("Not running" if installed else "Not installed")

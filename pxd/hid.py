@@ -21,6 +21,7 @@ class HidWorker(threading.Thread):
         self._lock = threading.Lock()
         self._halt = threading.Event()
         self._pending_apply = {}     # applied again after a reconnect so profiles survive sleep
+        self._battery_at = 0.0       # battery is polled at most every 15 s
 
     # ---- API (any thread) -------------------------------------------------------------
     def snapshot(self):
@@ -111,6 +112,13 @@ class HidWorker(threading.Thread):
     def _poll(self, d):
         cur, _ = d.dpi_get()
         self._set(dpi=cur, rate_hz=1000 // d.rate_get())
+        now = time.monotonic()
+        if self.state.get("battery") is None or now - self._battery_at > 15.0:
+            self._battery_at = now
+            try:
+                self._set(battery=d.battery())
+            except HidppError:
+                self._set(battery=None)
 
     def _do_apply(self, d, dpi, rate):
         if dpi:

@@ -23,7 +23,7 @@ from pathlib import Path
 
 from evdev import InputDevice, UInput, UInputError, AbsInfo, ecodes as e, list_devices
 
-from . import hypr, keys
+from . import keys, wm
 from .luaenv import LuaScript, ScriptError, ScriptHost
 from .macro import MacroRunner
 from .sink import Sink, TrackedSink
@@ -98,9 +98,7 @@ class UInputSink(Sink):
             socks = sorted(p.name for p in rt.glob("wayland-*") if not p.name.endswith(".lock"))
             if socks:
                 env["WAYLAND_DISPLAY"] = socks[0]
-        inst = hypr.find_instance()
-        if inst:
-            env.setdefault("HYPRLAND_INSTANCE_SIGNATURE", inst.name)
+        wm.child_env(env)
         proc = subprocess.Popen(["sh", "-c", cmd], env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                 stderr=subprocess.DEVNULL, start_new_session=True)
         threading.Thread(target=proc.wait, name="reap", daemon=True).start()   # no zombies in a long-lived daemon
@@ -563,12 +561,15 @@ class Engine(ScriptHost):
     # ---- ScriptHost -------------------------------------------------------------------------
     def mouse_pressed(self, btn_name): return btn_name in self.pressed_phys
     def key_pressed(self, code): return code in self.key_state
-    def cursor_pos(self): return hypr.cursor_pos_scaled()
+    def cursor_pos(self): return wm.cursor_pos_scaled()
     def abort_macros(self): self.macros.abort()
     def set_primary_events(self, enabled): self.primary_events = bool(enabled)
     def dpi_op(self, op, value=None): self.hid.dpi_op(op, value)
     def get_dpi(self): return self.hid.get_dpi()
     def set_profile(self, pid): self.activate(pid, manual=True)
+    def profile_op(self, op, pid=None):
+        """Thread-safe next/prev/set from the CLI or a script."""
+        self._ctl(self._profile_op, {"op": op, "id": pid} if pid else {"op": op})
     def spawn(self, cmd): self.tsink.spawn(cmd)
 
     def lock_on(self, name):
@@ -807,6 +808,7 @@ class Engine(ScriptHost):
                 "profile_name": p.get("name"), "script_running": bool(self.script),
                 "script_error": self.script_error, "macros_running": self.macros.running(),
                 "auto_switch": bool((self.data or {}).get("auto_switch")),
+                "software_enabled": bool((self.data or {}).get("software_enabled", True)),
                 "window": list(self._last_window), "recent": list(self.recent_classes),
                 "hid": self.hid.snapshot(),
                 "recording": self.recorder.active}

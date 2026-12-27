@@ -1,0 +1,16 @@
+// Add this to ~/.config/waybar/config.jsonc inside "modules-right" (or "modules-left"):
+//   "modules-right": ["custom/pxmouse", ...],
+// and add the module definition below to the top-level object.
+"custom/pxmouse": {
+  "exec": "pxmouse waybar",
+  "return-type": "json",
+  "interval": 5,
+  "format": "{}",
+  "tooltip": true,
+  "on-click": "pxmouse profile next",
+  "on-click-right": "pxmouse auto toggle",
+  "on-click-middle": "pxmouse macro abort",
+  "on-scroll-up": "pxmouse profile next",
+  "on-scroll-down": "pxmouse profile prev",
+  "signal": 8
+}

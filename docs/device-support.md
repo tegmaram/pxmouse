@@ -13,10 +13,10 @@ So other HID++ 2.0 mice may partly work, but nobody has tried. If you have one, 
 ## Check what your mouse reports
 
 ```sh
-python3 pxmouse.py nodes        # which hidraw nodes speak HID++
-python3 pxmouse.py info         # name, firmware, battery, DPI, polling rate
-python3 pxmouse.py features     # the full feature table
-python3 pxmouse.py profiles     # read-only dump of the onboard profile memory (saved to captures/)
+pxmouse nodes                  # which hidraw nodes speak HID++ (same as: python3 pxmouse.py nodes)
+pxmouse info                   # name, firmware, battery, DPI, polling rate
+pxmouse features               # the full feature table
+pxmouse profiles               # read-only dump of the onboard profile memory (saved to captures/)
 ```
 
 (Wake the mouse first; wireless mice sleep and won't answer.) Nothing here writes to the device; the `dpi set`

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # pxmouse installer. User-level only; it never needs root except for the optional --udev step.
 #
-#   ./install.sh              deps check, vendored Lua runtime, launchers, desktop entry, systemd user service
+#   ./install.sh              deps check, vendored Lua runtime, launchers (pxmouse, pxmouse-gui, pxmoused),
+#                             desktop entry, systemd user service
 #   ./install.sh --udev       also install device-permission rules + uinput autoload (asks for sudo)
 #   ./install.sh --no-service skip the systemd user service (run ./pxmoused yourself)
 #   ./install.sh --uninstall  remove launchers, desktop entry and service (your profiles are kept)
@@ -33,7 +34,7 @@ if [ "$UNINSTALL" = 1 ]; then
     rm -f "$UNIT_DIR/pxmouse.service"
     systemctl --user daemon-reload 2>/dev/null || true
   fi
-  rm -f "$BIN/pxmouse-gui" "$BIN/pxmoused" "$APPS/$APP_ID.desktop"
+  rm -f "$BIN/pxmouse-gui" "$BIN/pxmouse" "$BIN/pxmoused" "$APPS/$APP_ID.desktop"
   echo "Done. Device rules (if installed) are in /etc/udev/rules.d/70-pxmouse.rules; remove them with sudo if you wish."
   exit 0
 fi
@@ -71,7 +72,8 @@ say "Installing launchers and the desktop entry"
 mkdir -p "$BIN" "$APPS"
 printf '#!/bin/sh\nexec python3 "%s/pxmouse_gui.py" "$@"\n' "$ROOT" > "$BIN/pxmouse-gui"
 printf '#!/bin/sh\nexec python3 "%s/pxmoused" "$@"\n' "$ROOT" > "$BIN/pxmoused"
-chmod +x "$BIN/pxmouse-gui" "$BIN/pxmoused" "$ROOT/pxmoused"
+printf '#!/bin/sh\nexec python3 "%s/pxmouse.py" "$@"\n' "$ROOT" > "$BIN/pxmouse"
+chmod +x "$BIN/pxmouse-gui" "$BIN/pxmouse" "$BIN/pxmoused" "$ROOT/pxmoused"
 cp "$ROOT/packaging/pxmouse.desktop" "$APPS/$APP_ID.desktop"
 
 if [ "$DO_SERVICE" = 1 ]; then
@@ -103,7 +105,7 @@ if [ "$DO_UDEV" = 1 ]; then
   echo "Unplug and replug the receiver (or log out and in) so the new permissions apply."
 fi
 
-say "Done. Start the panel with: pxmouse-gui"
+say "Done. Start the panel with: pxmouse-gui   ·   CLI: pxmouse --help"
 case ":$PATH:" in *":$BIN:"*) ;; *) echo "Note: $BIN is not in your PATH." ;; esac
 if ! id -nG | tr ' ' '\n' | grep -qx input; then
   echo "Note: you are not in the 'input' group; if the engine can't read the mouse, run: sudo usermod -aG input \$USER (then re-login)."

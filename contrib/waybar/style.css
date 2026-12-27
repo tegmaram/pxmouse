@@ -1,0 +1,36 @@
+/* Add to ~/.config/waybar/style.css (colors follow the Catppuccin Mocha palette waybar examples use). */
+
+#custom-pxmouse {
+  padding: 0 10px;
+  color: #cdd6f4;
+}
+
+/* mouse connected, nothing grabbed: no virtual device in the path */
+#custom-pxmouse.idle {
+  color: #a6adc8;
+}
+
+/* software assignments active (mouse grabbed) */
+#custom-pxmouse.grabbed {
+  color: #a6e3a1;
+}
+
+/* manual profile mode (per-app auto-switch is off) */
+#custom-pxmouse.manual {
+  color: #89b4fa;
+}
+
+/* mouse not found / receiver asleep */
+#custom-pxmouse.offline {
+  color: #f38ba8;
+}
+
+/* a macro/script recorder is capturing input, or a script has an error */
+#custom-pxmouse.recording {
+  color: #f9e2af;
+}
+
+#custom-pxmouse.error {
+  color: #f38ba8;
+  font-weight: bold;
+}

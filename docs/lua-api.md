@@ -50,7 +50,7 @@ Events are queued and handled one at a time, in order, on a dedicated thread. `S
 | `MoveMouseWheel(clicks)` | negative scrolls down |
 | `MoveMouseRelative(dx, dy)` | relative motion |
 | `MoveMouseTo(x, y)` | absolute, `0..65535` across all monitors |
-| `GetMousePosition()` | returns `x, y` in the same `0..65535` range |
+| `GetMousePosition()` | returns `x, y` in the same `0..65535` range (Hyprland and X11 sessions; other desktops return the centre) |
 | `EnablePrimaryMouseButtonEvents(on)` | also deliver left/right to `OnEvent` |
 
 ### Keyboard
