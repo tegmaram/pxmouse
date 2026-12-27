@@ -14,7 +14,11 @@ and the project uses [Semantic Versioning](https://semver.org/) (pre-1.0: minor 
   `doctor`; the existing HID++ commands (info, features, battery, dpi, rate, profiles, monitor, decode) stay.
 - **Waybar / status bar module**: `pxmouse waybar` emits JSON (text, classes, tooltip, percentage) and
   `contrib/waybar/` ships a ready-made module config and stylesheet.
-- `install.sh` installs the `pxmouse` launcher next to `pxmouse-gui` and `pxmoused`.
+- `install.sh` installs the `pxmouse` launcher next to `pxmouse-gui` and `pxmoused`; `--udev` now also adds
+  the user to the `input` group.
+- `get.sh`: one-command remote installer (`bash -c "$(curl -fsSL https://raw.githubusercontent.com/tegmaram/pxmouse/main/get.sh)"`):
+  installs missing packages, clones/updates the fork to `~/.local/share/pxmouse` and runs `install.sh --udev`.
+- `install.sh` skips vendoring lupa when the system already provides it (`python-lupa` / `python3-lupa`).
 - New daemon IPC command `profile_op` (`next`/`prev`/`set`) and `software_enabled` in `status`.
 
 ### Changed

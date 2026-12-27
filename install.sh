@@ -62,10 +62,11 @@ MSG
   exit 1
 fi
 
-if [ ! -d "$ROOT/vendor/lupa" ]; then
+if [ ! -d "$ROOT/vendor/lupa" ] && ! python3 -c "import lupa" >/dev/null 2>&1; then
   say "Installing the Lua runtime (lupa) into ./vendor (nothing system-wide is touched)"
   python3 -m pip install --quiet --target "$ROOT/vendor" --no-deps --only-binary=:all: lupa \
-    || python3 -m pip install --quiet --target "$ROOT/vendor" --no-deps lupa
+    || python3 -m pip install --quiet --target "$ROOT/vendor" --no-deps --break-system-packages lupa \
+    || { echo "Could not install lupa. Install it with your package manager (Arch: python-lupa, Debian: python3-lupa) and re-run." >&2; exit 1; }
 fi
 
 say "Installing launchers and the desktop entry"
@@ -102,11 +103,15 @@ if [ "$DO_UDEV" = 1 ]; then
   sudo modprobe uinput || true
   sudo udevadm control --reload
   sudo udevadm trigger --subsystem-match=hidraw --subsystem-match=misc
-  echo "Unplug and replug the receiver (or log out and in) so the new permissions apply."
+  if ! id -nG | tr ' ' '\n' | grep -qx input; then
+    say "Adding $USER to the 'input' group (read access to the mouse's button events)"
+    sudo usermod -aG input "$USER" || true
+  fi
+  echo "Log out and in again (or reboot) so the new permissions apply, then plug the receiver back in."
 fi
 
 say "Done. Start the panel with: pxmouse-gui   ·   CLI: pxmouse --help"
 case ":$PATH:" in *":$BIN:"*) ;; *) echo "Note: $BIN is not in your PATH." ;; esac
-if ! id -nG | tr ' ' '\n' | grep -qx input; then
+if ! id -nG "$USER" | tr ' ' '\n' | grep -qx input; then
   echo "Note: you are not in the 'input' group; if the engine can't read the mouse, run: sudo usermod -aG input \$USER (then re-login)."
 fi

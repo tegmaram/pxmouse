@@ -67,12 +67,21 @@ sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-gtksource-5 python3-evdev pyth
 sudo dnf install python3-gobject gtk4 gtksourceview5 python3-evdev python3-pip
 ```
 
-**2. Install**
+**2. Install** — one command on a fresh machine (clones the fork to `~/.local/share/pxmouse`, installs the
+missing packages, device permissions and the user service; asks for your sudo password once):
+
+```sh
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/tegmaram/pxmouse/main/get.sh)"
+```
+
+Then log out and back in once (for the `input` group) and start the panel with `pxmouse-gui`.
+
+Or from a manual clone:
 
 ```sh
 git clone https://github.com/tegmaram/pxmouse.git
 cd pxmouse
-./install.sh --udev      # --udev adds device permissions (asks for sudo); omit if you already have access
+./install.sh --udev      # --udev adds device permissions + input group + uinput autoload (asks for sudo)
 pxmouse-gui
 ```
 
